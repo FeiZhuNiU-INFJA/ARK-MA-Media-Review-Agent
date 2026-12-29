@@ -1,5 +1,23 @@
 # 独立 MA 调用说明
 
+> **Coding Agent 负责调用 CLI、记录 ID、回读本轮结果；云端 MA 负责实际评审。全程无需飞书、生产 state、案例私有目录或文档子模块。**
+
+首次对话按下列顺序执行。从仓库根目录开始，确认用户使用火山方舟北京区；其他平台不能直接套用。不要打印环境变量、读取并展示密钥或覆盖已有 `.env`。
+
+1. 准备 Python 3 环境并执行 `python3 -m pip install -r requirements.txt`。若需本地配置且还没有 `.env`，用 `cp -n .env.example .env` 建模板，让用户自行填值。每次 CLI 调用都会读取它，已有进程变量优先。常规 Demo 只需有权限的 `ARK_API_KEY`；需要云端 MediaKit 时才填它的 Key。
+2. 简单说明存储选择：默认使用平台存储；如有私桶要求，先按[私有 TOS 说明](../private_tos.md)完成授权并填写 `REVIEW_TOS_BUCKET` 和 `REVIEW_TOS_PREFIX`。独立 CLI 的 `run` 会按这两项显式指定输入、量表和本会话产物的位置；私桶配置不完整或校验失败就停止，不回退。这里不挂载工作目录。
+3. 执行 `python3 video-review-base/pilot.py setup`。首次创建独立资源；再次执行复用仓库根目录的 `.demo-state.json`，不要删除或提交它。查看输出的 builds：building 时稍候用同一 state 再执行 setup，succeeded 后继续；失败则查看本次构建错误，勿反复新建资源。默认用北京区 4x 云环境及 `doubao-seed-2-1-pro-260915`。
+4. 执行下面的首轮。记录输出的真实 session ID；等待期间只查 result，不重复 run。若 run 已打印 ID 后报发送错误，先查该 ID 确认是否已收到首条请求，勿盲目重发。
+
+```bash
+python3 video-review-base/pilot.py run --text examples/demo-notice.txt --instruction '核对通知是否写明时间、地点和报名方式，逐项引用原文；没写的标缺失。'
+```
+
+5. 执行 `python3 video-review-base/pilot.py result --session <实际ID>`。running 或尚无本轮回复时稍后重查；结合 status、stop_reason 和本轮 latest_main_message 判断。idle + end_turn 且有实际结论才向用户交付；异常停止、缺材料或失败说明如实转述。给用户 ID 和正文，保留 ID 供后续追问。
+6. 针对同一素材的下一问，等本轮结束后执行 `python3 video-review-base/pilot.py reply --session <同一ID> --message '请引用原句说明地点在哪里。'`，再重复第 5 步取新回答。reply 返回 ID 表示已提交，不是回答；新素材或独立作业才重新 run。
+
+以下为自备媒体、量表或已有独立测试资源的用法。
+
 从仓库根目录运行，Python 3 + requests。调用 MA 的客户端需要 `ARK_API_KEY`。`MEDIAKIT_API_KEY` 可选：未设置时跳过 MediaKit 凭证配置；以后可设置该变量并用同一 state 重跑 setup 补配。已记录的凭证会复用，不会因重跑而覆盖。运行时无需原始 Key。不要将 `.env` 作为上传文件。
 
 1. 首次在测试工作空间执行 `python3 video-review-base/pilot.py setup --state /安全目录/state.json`。状态文件仅保存资源标识，保留并复用；所有远端资源均是独立试点资源。若使用已配置资源，直接复用相应 state 文件。查看环境构建历史，等待 `succeeded`。构建脚本只装工具，不处理任何凭据。

@@ -78,10 +78,11 @@ def review_content(prompt, resources, report_status=False):
 
 def run(args):
     s=json.loads(args.state.read_text());resources=[]
-    private=getattr(args,'private_tos',False)
+    storage=getattr(args,'cli_storage',None)
+    private=getattr(args,'private_tos',False) or storage is not None
     upload_data={'purpose':'agent'}
     if private:
-        storage=s['review_tos']
+        storage=storage or s['review_tos']
         prefix=storage['prefix'].rstrip('/')+'/'
         input_prefix=prefix+'inputs/'+uuid.uuid4().hex+'/'
         upload_data.update({'tos[bucket]':storage['bucket'],'tos[prefix]':input_prefix})
@@ -134,23 +135,41 @@ def run(args):
     with diag.step("session_send", sid=sid):
         req('POST','sessions/'+sid+'/events',json={'events':[{'type':'user.message','content':content}]})
     return sid
+def cli_storage():
+    bucket=os.getenv('REVIEW_TOS_BUCKET','').strip()
+    prefix=os.getenv('REVIEW_TOS_PREFIX','').strip()
+    if not bucket and not prefix:return None
+    if not bucket or not prefix or prefix.startswith('/'):
+        raise ValueError('Set both REVIEW_TOS_BUCKET and REVIEW_TOS_PREFIX (no leading slash), or leave both empty')
+    return {'bucket':bucket,'prefix':prefix}
+
+def reply(sid, message):
+    if not message.strip():raise ValueError('Message must not be empty')
+    req('POST',f'sessions/{sid}/events',json={'events':[{'type':'user.message','content':[{'type':'text','text':message}]}]})
+    print(sid,flush=True)
+
 def result(sid):
     """Read only. Never treat an idle waiting thread as a completed review."""
     from urllib.parse import quote
     session=req('GET','sessions/'+sid)
-    rows=[];page=''
+    root=next(x for x in req('GET',f'sessions/{sid}/threads?limit=100')['data'] if not x.get('parent_thread_id'))
+    message=terminal=None;page=''
     while True:
         r=req('GET',f'sessions/{sid}/events?order=desc&limit=100'+('&page='+quote(page,safe='') if page else ''))
-        rows.extend(r['data']);page=r.get('next_page')
-        if not page:break
-    root=next(x for x in req('GET',f'sessions/{sid}/threads?limit=100')['data'] if not x.get('parent_thread_id'))
-    message=next((x for x in rows if x['type']=='agent.message' and x.get('session_thread_id')==root['id']),None)
-    terminal=next((x for x in rows if x['type'].startswith('session.status_')), {})
-    print(json.dumps({'session':sid,'status':session['status'],'stop_reason':terminal.get('stop_reason'),'latest_main_message':None if not message else '\n'.join(x.get('text','') for x in message.get('content',[]))},ensure_ascii=False,indent=2))
+        for event in r['data']:
+            main=event.get('session_thread_id') in (None,root['id'])
+            if main and event['type']=='user.message':break
+            if main and event['type']=='agent.message' and message is None:message=event
+            if event['type'].startswith('session.status_') and terminal is None:terminal=event
+        else:
+            page=r.get('next_page')
+            if page:continue
+        break
+    print(json.dumps({'session':sid,'status':session['status'],'stop_reason':(terminal or {}).get('stop_reason'),'latest_main_message':None if not message else '\n'.join(x.get('text','') for x in message.get('content',[]))},ensure_ascii=False,indent=2))
 if __name__=='__main__':
     ap=argparse.ArgumentParser();sub=ap.add_subparsers(dest='cmd',required=True)
     for cmd in ('setup','run'):
-        parser=sub.add_parser(cmd);parser.add_argument('--state',required=True,type=Path)
+        parser=sub.add_parser(cmd);parser.add_argument('--state',default=HERE.parent/'.demo-state.json',type=Path)
         if cmd=='run':
             media=parser.add_mutually_exclusive_group(required=True)
             for kind,formats in INPUT_TYPES.items():
@@ -158,9 +177,16 @@ if __name__=='__main__':
             parser.add_argument('--local-system',action='store_true',help='Use local system.md for this session only')
             parser.add_argument('--rules',type=Path);parser.add_argument('--instruction');parser.add_argument('--scene-skill',metavar='skill-id@version');parser.add_argument('--title',default='generic-video-evidence-pilot')
     q=sub.add_parser('result');q.add_argument('--session',required=True)
+    q=sub.add_parser('reply');q.add_argument('--session',required=True);q.add_argument('--message',required=True)
     a=ap.parse_args()
+    from dotenv import load_dotenv
+    load_dotenv(HERE.parent/'.env',override=False,interpolate=False)
+    if not os.getenv('ARK_API_KEY','').strip():ap.error('Set ARK_API_KEY in the environment or project .env')
     if a.cmd=='setup':setup(a.state)
     elif a.cmd=='run':
         if not any((a.rules,a.instruction,a.scene_skill)):ap.error('Provide a rules file, an instruction, or a scene skill')
+        try:a.cli_storage=cli_storage()
+        except ValueError as err:ap.error(str(err))
         run(a)
+    elif a.cmd=='reply':reply(a.session,a.message)
     else:result(a.session)

@@ -12,6 +12,31 @@ import pilot
 
 
 class SessionBoundary(unittest.TestCase):
+    def test_reply_and_read_current_round(self):
+        with patch.object(pilot,'req') as api,contextlib.redirect_stdout(io.StringIO()):
+            pilot.reply('sesn-demo','请引用原文')
+            api.assert_called_once_with('POST','sessions/sesn-demo/events',json={'events':[
+                {'type':'user.message','content':[{'type':'text','text':'请引用原文'}]}]})
+        old=[{'type':'user.message'}, {'type':'session.status_idle','stop_reason':{'type':'end_turn'}},
+             {'type':'agent.message','content':[{'text':'旧回答'}]}]
+        for new,expected in [([],None),([{'type':'agent.message','content':[{'text':'新回答'}]}],'新回答')]:
+            pages=[{'status':'running'}, {'data':[{'id':'root'}]},
+                   {'data':[{'type':'agent.message','session_thread_id':'child'}],'next_page':'next'},
+                   {'data':new+old}]
+            with patch.object(pilot,'req',side_effect=pages),contextlib.redirect_stdout(io.StringIO()) as output:
+                pilot.result('sesn-demo')
+            result=json.loads(output.getvalue())
+            self.assertEqual(result['latest_main_message'],expected)
+            self.assertIsNone(result['stop_reason'])
+
+    def test_cli_storage_requires_pair(self):
+        with patch.dict(os.environ,{},clear=True):
+            self.assertIsNone(pilot.cli_storage())
+            os.environ['REVIEW_TOS_BUCKET']='demo'
+            with self.assertRaises(ValueError):pilot.cli_storage()
+            os.environ['REVIEW_TOS_PREFIX']='reviews/'
+            self.assertEqual(pilot.cli_storage(),{'bucket':'demo','prefix':'reviews/'})
+
     def test_optional_setup_then_enable_and_reuse(self):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'state.json'

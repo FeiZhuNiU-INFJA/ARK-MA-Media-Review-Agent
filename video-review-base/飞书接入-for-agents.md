@@ -2,7 +2,7 @@
 
 > 长连接服务使用专属飞书应用的 Bot 身份；上传与评审复用 `pilot.py run` 的逻辑和 `pilot-state.json` 指向的已发布版本，不需要重新部署 MA。
 
-1. 在目标租户创建企业自建应用（也可通过 `lark-cli config init --new --brand feishu --name media-review-bot` 注册），名称建议「通用视频评审助手」，启用机器人。把该应用的 App ID、App Secret 注入运行进程的 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`；不要把 Secret 发在聊天里。CLI 的命名 profile 不会自动设置这两个环境变量。
+1. 在目标租户创建企业自建应用（也可通过 `lark-cli config init --new --brand feishu --name media-review-bot` 注册），名称建议「通用多媒体评审助手」，启用机器人。把该应用的 App ID、App Secret 注入运行进程的 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`；不要把 Secret 发在聊天里。CLI 的命名 profile 不会自动设置这两个环境变量。
 2. 配置应用身份权限 `im:message.p2p_msg:readonly`（单聊接收）、`im:message:send_as_bot`（回复）、`im:message:update`（更新卡片）、`im:message` 和 `im:resource`（消息资源下载及文件上传）。本实现用普通消息卡片更新，无需 CardKit 流式卡片权限。
 3. 在运行主机配置 `ARK_API_KEY`，要求能读取当前 Agent 和环境、上传文件、创建会话和读取事件。运行时无需 MediaKit Key。state 同时记录 Vault 和凭证 ID 时，新会话自动挂载该 Vault；否则不挂载。安装并启动一个实例（从仓库根目录执行）：
 

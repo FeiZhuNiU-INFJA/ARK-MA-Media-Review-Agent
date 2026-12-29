@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+.demo-state.json
 .DS_Store
 __pycache__/
 *.py[cod]
