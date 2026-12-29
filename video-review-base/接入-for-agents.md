@@ -1,10 +1,10 @@
 # 独立 MA 调用说明
 
-从仓库根目录运行，Python 3 + requests。调用 MA 的客户端需要 `ARK_API_KEY`。仅首次建立 MediaKit 测试 Vault 时还需要 `MK_API_KEY` 或 `MEDIAKIT_API_KEY`；运行时不要把该值再传给会话。不要将 `.env` 作为上传文件。
+从仓库根目录运行，Python 3 + requests。调用 MA 的客户端需要 `ARK_API_KEY`。`MEDIAKIT_API_KEY` 可选：未设置时跳过 MediaKit 凭证配置；以后可设置该变量并用同一 state 重跑 setup 补配。已记录的凭证会复用，不会因重跑而覆盖。运行时无需原始 Key。不要将 `.env` 作为上传文件。
 
 1. 首次在测试工作空间执行 `python3 video-review-base/pilot.py setup --state /安全目录/state.json`。状态文件仅保存资源标识，保留并复用；所有远端资源均是独立试点资源。若使用已配置资源，直接复用相应 state 文件。查看环境构建历史，等待 `succeeded`。构建脚本只装工具，不处理任何凭据。
 2. 教师量表：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video 学生作品.mp4 --rules 评估要求.md`。无需工作台、SQLite、预先生成的任务单、参考成绩或宿主回调服务。
-3. 需要云端 MediaKit 的检查：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video cases/02-drama/input/video.mp4 --rules cases/02-drama/input/rules.md --mediakit`。此开关决定本会话是否挂载 Vault，不限制主 Agent 对工具的选择。
+3. 需要云端 MediaKit 的检查：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video cases/02-drama/input/video.mp4 --rules cases/02-drama/input/rules.md`。state 同时记录 Vault 和凭证 ID 时，新会话自动挂载 Vault；只有空 Vault 时不会挂载。
 4. 简单规则可改为 `--instruction '你的业务评审要求'`；已上传的场景 Skill 可改为 `--scene-skill skill-ID@1`。场景 skill 需要事先由有权限的调用方上传；不要把普通 Markdown 上传文件当作已注册 Skill。
 5. 记录返回的 `sesn-...`，执行 `python3 video-review-base/pilot.py result --session sesn-...` 读主线程最新消息和停止原因。初始 idle、等待子线程、工具失败、证据不足均不等于业务已通过。可用 MA 文件 API 按会话范围读取产物，必要时归档并校验。
 

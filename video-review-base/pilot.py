@@ -1,8 +1,8 @@
 """Standalone MA pilot. No grading database, dashboard, callback or tool server.
 
 python3 video-review-base/pilot.py setup --state /path/to/test-state.json
-python3 video-review-base/pilot.py run --state ... --video ... --rules ... [--mediakit]
-Requires requests, ARK_API_KEY and (only during setup) MK_API_KEY or MEDIAKIT_API_KEY.
+python3 video-review-base/pilot.py run --state ... --video ... --rules ...
+Requires requests and ARK_API_KEY. MEDIAKIT_API_KEY is optional during setup.
 """
 import argparse, json, os, time, uuid
 from pathlib import Path
@@ -51,10 +51,10 @@ def setup(path):
                 if '409' not in str(err):raise
                 b=next(x for x in req('GET',buildpath)['items'] if x['status'] in ('building','succeeded'))
         record("build",b["id"])
-    if not s.get("vault"):
-        record("vault",req("POST","vaults",json={"display_name":"video-evidence-mediakit-pilot"})['id'])
-    if not s.get("credential"):
-        key=os.environ.get("MEDIAKIT_API_KEY") or os.environ["MK_API_KEY"]
+    key=os.environ.get("MEDIAKIT_API_KEY","").strip()
+    if key and not s.get("credential"):
+        if not s.get("vault"):
+            record("vault",req("POST","vaults",json={"display_name":"video-evidence-mediakit-pilot"})['id'])
         auth=dict(type="environment_variable",secret_name="MEDIAKIT_API_KEY",secret_value=key,networking=dict(type="limited",allowed_hosts=["mediakit.cn-beijing.volces.com"]))
         record("credential",req("POST",f"vaults/{s['vault']}/credentials",json={"display_name":"MediaKit CLI pilot","auth":auth})['id'])
     if not s.get("skill"):
@@ -125,7 +125,7 @@ def run(args):
         sk,sep,version=extra.partition('@')
         if not sep or not sk.startswith('skill-') or not version.isdigit():raise ValueError('Use skill-id@version')
         body['agent'].update(type='agent_with_overrides',skills=[{'type':'custom','skill_id':i,'version':v} for i,v in [(s['skill'],s.get('skill_version','1')),(sk,version)]])
-    if args.mediakit:body['vault_ids']=[s['vault']]
+    if s.get('vault') and s.get('credential'):body['vault_ids']=[s['vault']]
     with diag.step("session_create"):
         sid=req('POST','sessions',json=body)['id'];print(sid,flush=True)
         diag.event("session_created", sid=sid)
@@ -156,7 +156,7 @@ if __name__=='__main__':
             for kind,formats in INPUT_TYPES.items():
                 media.add_argument('--'+kind,type=Path,help=', '.join(formats))
             parser.add_argument('--local-system',action='store_true',help='Use local system.md for this session only')
-            parser.add_argument('--rules',type=Path);parser.add_argument('--instruction');parser.add_argument('--scene-skill',metavar='skill-id@version');parser.add_argument('--mediakit',action='store_true');parser.add_argument('--title',default='generic-video-evidence-pilot')
+            parser.add_argument('--rules',type=Path);parser.add_argument('--instruction');parser.add_argument('--scene-skill',metavar='skill-id@version');parser.add_argument('--title',default='generic-video-evidence-pilot')
     q=sub.add_parser('result');q.add_argument('--session',required=True)
     a=ap.parse_args()
     if a.cmd=='setup':setup(a.state)

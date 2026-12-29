@@ -12,7 +12,7 @@
 | 场景扩展 | 业务方 | 常变规则用消息或文件；反复使用的领域方法可版本化成场景 Skill，仅在该 Session 引用 |
 | 通用媒体 Skill | `video-media-evidence` | 需要的观测 → 沙箱内的 FFmpeg、ffprobe 或 MediaKit CLI → 原片秒段、检测或识别结果 |
 | 运行环境 | MA Environment | 预构建固定版本 CLI，检查 FFmpeg、ffprobe。新 Session 直接使用快照；不在业务流程里安装 |
-| 鉴权 | MA Vault | `environment_variable` 凭据名 `MEDIAKIT_API_KEY`，源自部署方的 `MK_API_KEY`；仅在需要云端工具的 Session 传 `vault_ids`。0.2.2 客户端实际默认端点为 `mediakit.cn-beijing.volces.com`，凭据只允许在到该主机的出站请求上替换 |
+| 鉴权 | MA Vault | 初始化时可选配 `MEDIAKIT_API_KEY`；状态文件同时记录 Vault 和凭证 ID 后，新会话自动挂载 Vault，运行时无需原始 Key。0.2.2 客户端实际默认端点为 `mediakit.cn-beijing.volces.com`，凭据只允许在到该主机的出站请求上替换 |
 
 **业务要求和执行步骤分开。** 篮球量表可以写“节奏控制满分 15 分”，无需写“创建四个 judge”。短剧规则可以写“逐句核对文字；起点偏差上限 0.50 秒”，不必由调用方先做 ASR/OCR 或传入 MediaKit 任务 ID。0.50 秒是此次测试的业务标准，不是底座的默认阈值。若标准只写“对齐”而没有容差，Agent 应说明假设或请业务确认，不能假装这是客户规则。
 

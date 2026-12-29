@@ -439,7 +439,7 @@ class Bot:
                     media = media.rename(media.with_suffix(ext))
                 args = SimpleNamespace(state=pilot.HERE/"pilot-state.json",
                     **{KIND_BY_EXT[media.suffix.lower()]:media}, rules=paths.get("rules"),
-                    instruction=instruction, private_tos=True, report_status=True, mediakit=os.getenv("REVIEW_MEDIAKIT") == "1", title="飞书评审")
+                    instruction=instruction, private_tos=True, report_status=True, title="飞书评审")
                 with diag.step("pilot"):
                     sid = await asyncio.to_thread(pilot.run, args)
             self.db.execute("UPDATE jobs SET sid=? WHERE chat=?", (sid, chat))

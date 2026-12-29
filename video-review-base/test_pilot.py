@@ -12,6 +12,31 @@ import pilot
 
 
 class SessionBoundary(unittest.TestCase):
+    def test_optional_setup_then_enable_and_reuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'state.json'
+            path.write_text(json.dumps(dict(environment='env',build='build',skill='sk',agent='ag')))
+            def fake(method, endpoint, **kw):
+                if endpoint=='environments/env/builds':return {'items':[]}
+                if endpoint=='vaults':return {'id':'vault-fixture'}
+                if endpoint=='vaults/vault-fixture/credentials':
+                    self.assertEqual(kw['json']['auth']['secret_value'],'key-fixture')
+                    return {'id':'cred-fixture'}
+                self.fail(endpoint)
+            with patch.dict(os.environ,{},clear=True),patch.object(pilot,'req',side_effect=fake) as req,contextlib.redirect_stdout(io.StringIO()):
+                pilot.setup(path)
+                self.assertNotIn('vault',json.loads(path.read_text()))
+                os.environ['MEDIAKIT_API_KEY']='key-fixture'
+                pilot.setup(path)
+                state=json.loads(path.read_text())
+                self.assertEqual((state['vault'],state['credential']),('vault-fixture','cred-fixture'))
+                self.assertNotIn('key-fixture',path.read_text())
+                del os.environ['MEDIAKIT_API_KEY']
+                pilot.setup(path)
+                self.assertEqual(json.loads(path.read_text()),state)
+                self.assertEqual([c.args[1] for c in req.call_args_list if c.args[0]=='POST'],
+                                 ['vaults','vaults/vault-fixture/credentials'])
+
     def test_only_files_upload_gets_long_timeout(self):
         with patch.dict(os.environ, ARK_API_KEY='fixture'), patch.object(pilot.requests,'request') as send:
             for method,path,seconds in [('POST','files',300),('GET','files/id',60),('POST','sessions',60)]:
@@ -37,7 +62,7 @@ class SessionBoundary(unittest.TestCase):
     def request(self, rule_file=False, instruction=None, extra=None, cloud=False,image=False,local=False,private=False,wrong=False, source=None):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d);state=p/'state.json';video=p/'input.mp4';rules=p/'rubric.md'
-            state.write_text(json.dumps(dict(environment='env',agent='agent',version=1,skill='skill-base',skill_version='2',vault='vlt',review_tos={'bucket':'private','prefix':'project/'})))
+            state.write_text(json.dumps(dict(environment='env',agent='agent',version=1,skill='skill-base',skill_version='2',vault='vlt',credential='cred' if cloud else None,review_tos={'bucket':'private','prefix':'project/'})))
             video.write_bytes(b'test fixture');rules.write_text('rule')
             calls=[]
             def fake(method,path,**kw):
@@ -53,7 +78,7 @@ class SessionBoundary(unittest.TestCase):
                 if path=='sessions':return {'id':'session-fixture'}
                 return {}
             args=SimpleNamespace(state=state,video=video,rules=rules if rule_file else None,
-                instruction=instruction,scene_skill=extra,mediakit=cloud,title='test')
+                instruction=instruction,scene_skill=extra,title='test')
             if image:
                 args.image=p/'work.JPG';args.image.write_bytes(b'fixture');args.video=None
             if source:
