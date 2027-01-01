@@ -5,7 +5,7 @@
 
 **提交作品和评审标准，得到逐项结论和证据。** 直接在 Coding Agent 里提交、取结果、继续追问，无需飞书 Bot。
 
-[![点击播放产品短片（23 秒）](docs/assets/case-reel-preview.webp)](https://cdn.jsdelivr.net/gh/FeiZhuNiU-INFJA/ARK-MA-Media-Review-Agent@cc16b18/docs/assets/case-reel.mp4)
+https://github.com/user-attachments/assets/8ba782ae-a4f4-446f-9926-53d0d2a07768
 
 ## 在 Coding Agent 里试一次
 
