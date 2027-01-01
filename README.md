@@ -5,9 +5,7 @@
 
 **提交作品和评审标准，得到逐项结论和证据。** 直接在 Coding Agent 里提交、取结果、继续追问，无需飞书 Bot。
 
-<video controls playsinline width="100%" poster="docs/assets/case-reel-preview.webp" src="docs/assets/case-reel.mp4">
-  <a href="docs/assets/case-reel.mp4">播放产品短片</a>
-</video>
+[![点击播放产品短片（23 秒）](docs/assets/case-reel-preview.webp)](https://cdn.jsdelivr.net/gh/FeiZhuNiU-INFJA/ARK-MA-Media-Review-Agent@cc16b18/docs/assets/case-reel.mp4)
 
 ## 在 Coding Agent 里试一次
 
