@@ -5,30 +5,25 @@
 
 **提交作品和评审标准，得到逐项结论和证据。** 直接在 Coding Agent 里提交、取结果、继续追问，无需飞书 Bot。
 
-[快速开始 ↓](#在-coding-agent-里试一次)　·　[如何评审](video-review-base/README-for-humans.md)　·　[接入手册](video-review-base/接入-for-agents.md)
+<video controls playsinline width="100%" poster="docs/assets/case-reel-preview.webp" src="docs/assets/case-reel.mp4">
+  <a href="docs/assets/case-reel.mp4">播放产品短片</a>
+</video>
 
 ## 在 Coding Agent 里试一次
 
 **01　准备 Key**<br>
 打开仓库，从 [`.env.example`](.env.example) 复制一份 `.env`，填写 `ARK_API_KEY`。使用已开通 Managed Agents 且有模型权限的火山方舟北京区项目。这个 Demo 的其他配置都可留空。
 
-**02　复制到对话框**
+**02　附上自己的文件和评审要求，复制到对话框**
 
 ```text
 按 video-review-base/接入-for-agents.md，在我的方舟项目里创建评审 Agent。
-检查 examples/demo-notice.txt 有没有写明时间、地点和报名方式。
-写了就引用原句，没写就标「缺失」。把结论和会话 ID 给我。
+用我附上的文件和标准做一次评审。逐项给出结论和原件依据，把会话 ID 给我。
 ```
 
 **03　对照结果**
 
-> **[读书会通知](examples/demo-notice.txt) · 预期评审**
->
-> 时间　「活动时间：周五下午三点」<br>
-> 地点　「活动地点：图书馆二楼」<br>
-> 报名　**缺失**，原文未说明。
-
-继续问：「在刚才的会话里，只发活动地点那一行。」换作品时，用同一个 Agent 新开会话即可。
+按回答里的秒段、画面位置或引文核对原件。继续问：「在刚才的会话里，指出第一项结论的具体依据。」
 
 ## 按需配置
 

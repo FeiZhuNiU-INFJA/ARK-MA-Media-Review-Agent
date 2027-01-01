@@ -7,14 +7,14 @@
 1. 准备 Python 3 环境并执行 `python3 -m pip install -r requirements.txt`。若需本地配置且还没有 `.env`，用 `cp -n .env.example .env` 建模板，让用户自行填值。每次 CLI 调用都会读取它，已有进程变量优先。常规 Demo 只需有权限的 `ARK_API_KEY`；需要云端 MediaKit 时才填它的 Key。
 2. 简单说明存储选择：默认使用平台存储；如有私桶要求，先按[私有 TOS 说明](../private_tos.md)完成授权并填写 `REVIEW_TOS_BUCKET` 和 `REVIEW_TOS_PREFIX`。独立 CLI 的 `run` 会按这两项显式指定输入、量表和本会话产物的位置；私桶配置不完整或校验失败就停止，不回退。这里不挂载工作目录。
 3. 执行 `python3 video-review-base/pilot.py setup`。首次创建独立资源；再次执行复用仓库根目录的 `.demo-state.json`，不要删除或提交它。查看输出的 builds：building 时稍候用同一 state 再执行 setup，succeeded 后继续；失败则查看本次构建错误，勿反复新建资源。默认用北京区 4x 云环境及 `doubao-seed-2-1-pro-260915`。
-4. 执行下面的首轮。记录输出的真实 session ID；等待期间只查 result，不重复 run。若 run 已打印 ID 后报发送错误，先查该 ID 确认是否已收到首条请求，勿盲目重发。
+4. 按用户给的文件类型、实际路径和标准执行首轮。下面以用户自备讲稿为例，路径和指令均需替换。记录输出的真实 session ID；等待期间只查 result，不重复 run。若 run 已打印 ID 后报发送错误，先查该 ID 确认是否已收到首条请求，勿盲目重发。
 
 ```bash
-python3 video-review-base/pilot.py run --text examples/demo-notice.txt --instruction '核对通知是否写明时间、地点和报名方式，逐项引用原文；没写的标缺失。'
+python3 video-review-base/pilot.py run --text '/实际路径/讲稿.txt' --instruction '检查开头是否交代主题，引用原句。'
 ```
 
 5. 执行 `python3 video-review-base/pilot.py result --session <实际ID>`。running 或尚无本轮回复时稍后重查；结合 status、stop_reason 和本轮 latest_main_message 判断。idle + end_turn 且有实际结论才向用户交付；异常停止、缺材料或失败说明如实转述。给用户 ID 和正文，保留 ID 供后续追问。
-6. 针对同一素材的下一问，等本轮结束后执行 `python3 video-review-base/pilot.py reply --session <同一ID> --message '请引用原句说明地点在哪里。'`，再重复第 5 步取新回答。reply 返回 ID 表示已提交，不是回答；新素材或独立作业才重新 run。
+6. 针对同一素材的下一问，等本轮结束后执行 `python3 video-review-base/pilot.py reply --session <同一ID> --message '请指出第一项结论的具体依据。'`，再重复第 5 步取新回答。reply 返回 ID 表示已提交，不是回答；新素材或独立作业才重新 run。
 
 以下为自备媒体、量表或已有独立测试资源的用法。
 
@@ -22,7 +22,7 @@ python3 video-review-base/pilot.py run --text examples/demo-notice.txt --instruc
 
 1. 首次在测试工作空间执行 `python3 video-review-base/pilot.py setup --state /安全目录/state.json`。状态文件仅保存资源标识，保留并复用；所有远端资源均是独立试点资源。若使用已配置资源，直接复用相应 state 文件。查看环境构建历史，等待 `succeeded`。构建脚本只装工具，不处理任何凭据。
 2. 教师量表：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video 学生作品.mp4 --rules 评估要求.md`。无需工作台、SQLite、预先生成的任务单、参考成绩或宿主回调服务。
-3. 需要云端 MediaKit 的检查：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video cases/02-drama/input/video.mp4 --rules cases/02-drama/input/rules.md`。state 同时记录 Vault 和凭证 ID 时，新会话自动挂载 Vault；只有空 Vault 时不会挂载。
+3. 短视频整片上线评审（字幕取证可用 MediaKit）：`python3 video-review-base/pilot.py run --state /安全目录/state.json --video '/实际路径/成片.mp4' --rules '/实际路径/上线质检量表.md'`。state 同时记录 Vault 和凭证 ID 时，新会话自动挂载 Vault；只有空 Vault 时不会挂载。
 4. 简单规则可改为 `--instruction '你的业务评审要求'`；已上传的场景 Skill 可改为 `--scene-skill skill-ID@1`。场景 skill 需要事先由有权限的调用方上传；不要把普通 Markdown 上传文件当作已注册 Skill。
 5. 记录返回的 `sesn-...`，执行 `python3 video-review-base/pilot.py result --session sesn-...` 读主线程最新消息和停止原因。初始 idle、等待子线程、工具失败、证据不足均不等于业务已通过。可用 MA 文件 API 按会话范围读取产物，必要时归档并校验。
 

@@ -7,6 +7,7 @@ __pycache__/
 *.py[cod]
 .venv/
 *.mp4
+!/docs/assets/case-reel.mp4
 *.zip
 cases/
 video-review-base/verification/
